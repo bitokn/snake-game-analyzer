@@ -1,0 +1,45 @@
+# Local recordings, screenshots, and generated outputs
+*.mov
+*.MOV
+*.mp4
+*.m4v
+Screenshot*.png
+* prep/
+* sheets/
+*.zip
+archive/
+
+# Python virtual environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Backups and atomic-write temp files
+*.bak
+.playbook_tmp_*.md
+
+# OS and editor files
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
