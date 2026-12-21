@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>snake-game-analyzer — Local Google Snake Recording Preprocessor &amp; Double-Spiral Toolkit</title>
+  <meta name="description" content="Static showcase for snake-game-analyzer, a local Python + ffmpeg CLI that turns Google Snake screen recordings into 1-based ASCII board grids, labeled contact sheets, per-pass SVG diagrams, and atomic game-log updates.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231a1e1b'/%3E%3Crect x='4' y='4' width='7' height='7' rx='1' fill='%23e6f2e7'/%3E%3Crect x='13' y='4' width='7' height='7' rx='1' fill='%23d85a30'/%3E%3Crect x='4' y='13' width='7' height='7' rx='1' fill='%231d9e75'/%3E%3Crect x='13' y='13' width='7' height='7' rx='1' fill='%2369d18d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="snake-game-analyzer home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>snake-game-analyzer</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#samples">Sample Outputs</a>
+        <a href="#double-spiral">Double Spiral</a>
+        <a href="#setup">Setup &amp; Usage</a>
+        <a href="#limitations">Limitations</a>
+        <a class="nav-repo" href="https://github.com/bitokn/snake-game-analyzer" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <p class="kicker">Local Python + ffmpeg CLI Toolkit</p>
+          <h1>Deterministic telemetry for Google Snake double-spiral runs.</h1>
+          <p class="hero-lead">
+            <code>snake-game-analyzer</code> preprocesses local screen recordings of Google Snake into 1-based ASCII board grids, 2 &times; 2 grid-labeled contact sheets, and per-pass SVG trajectory diagrams — paired with a 90-cell double-spiral playbook and an atomic game-log CLI.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/bitokn/snake-game-analyzer" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+            <a class="btn btn-secondary" href="#samples">Inspect Sample Outputs</a>
+            <a class="btn btn-secondary" href="#setup">Local Setup</a>
+          </div>
+          <div class="local-notice" role="note">
+            <div>
+              <strong>Static showcase only — runs locally, not in the browser.</strong>
+              This GitHub Pages site previews the workflow and sample outputs. Actual video decoding (<code>ffmpeg</code>), frame classification (Pillow + NumPy), and playbook updates run on your own machine via CLI.
+            </div>
+          </div>
+        </div>
+
+        <aside class="spec-panel" aria-label="Toolkit specifications">
+          <div class="spec-panel-head">
+            <span>Toolkit Spec</span>
+            <span>MIT License</span>
+          </div>
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Runtime</dt>
+              <dd>Python 3 + ffmpeg</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Dependencies</dt>
+              <dd>pillow, numpy (.venv)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Target board</dt>
+              <dd>Small 10 &times; 9 (90 cells)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Win condition</dt>
+              <dd>87 apples (len = A + 3)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Core scripts</dt>
+              <dd>prep_game.py, log_game.py</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Outputs</dt>
+              <dd>ASCII, PNG sheets, SVG</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <!-- How-it-works pipeline -->
+    <section id="pipeline" class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">How It Works</p>
+          <h2>From raw screen recording to cell-accurate post-game review</h2>
+          <p>
+            Reading cell coordinates off compressed video makes it easy to mistake a row-6 cut for a row-5 cut. The local pipeline extracts frames, auto-crops the playfield, and emits deterministic artifacts for manual or LLM-assisted review.
+          </p>
+        </div>
+
+        <div class="pipeline">
+          <article class="pipe-step">
+            <span class="pipe-num">01 / CAPTURE</span>
+            <h3>Record one game</h3>
+            <p>
+              Record the Google Snake game panel (header bar + board) as a local <code>.mov</code> clip. If a clip holds multiple games, the preprocessor automatically isolates the final run.
+            </p>
+            <div class="pipe-files">
+              <span class="file-chip">*.mov</span>
+            </div>
+          </article>
+
+          <article class="pipe-step">
+            <span class="pipe-num">02 / PREPROCESS</span>
+            <h3>Extract &amp; classify</h3>
+            <p>
+              <code>./prep</code> invokes <code>ffmpeg</code> and <code>prep_game.py</code> to detect the playfield, classify every cell at 2 s intervals, render 2 &times; 2 labeled contact sheets, and trace 4 fps spiral passes into SVGs.
+            </p>
+            <div class="pipe-files">
+              <span class="file-chip">game_data.txt</span>
+              <span class="file-chip">sheet_XX.png</span>
+              <span class="file-chip">pass_XX.svg</span>
+              <span class="file-chip">last_frame.png</span>
+            </div>
+          </article>
+
+          <article class="pipe-step">
+            <span class="pipe-num">03 / REVIEW</span>
+            <h3>Check against playbook</h3>
+            <p>
+              Compare the ASCII frames, contact sheets, and SVG trajectories against the 90-cell double-spiral rules and corner-cut safety math in <code>playbook.md</code> and <code>workflow.md</code>.
+            </p>
+            <div class="pipe-files">
+              <span class="file-chip">playbook.md</span>
+              <span class="file-chip">workflow.md</span>
+            </div>
+          </article>
+
+          <article class="pipe-step">
+            <span class="pipe-num">04 / LOG</span>
+            <h3>Append run atomically</h3>
+            <p>
+              Run <code>./log_game.py</code> (with optional <code>--dry-run</code>) to write a new numbered row to Section 11 of <code>playbook.md</code> via atomic temp-file replacement — no stray <code>.bak</code> files.
+            </p>
+            <div class="pipe-files">
+              <span class="file-chip">log_game.py</span>
+              <span class="file-chip">cleanup.sh</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clearly-labelled SAMPLE outputs -->
+    <section id="samples" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Output Preview</p>
+          <h2>Clearly-labelled sample outputs</h2>
+          <p>
+            No video recordings ship in the repository. Below are illustrative, format-accurate samples showing the exact structure emitted by <code>prep_game.py</code> and <code>log_game.py</code>.
+          </p>
+        </div>
+
+        <div class="sample-banner" role="note">
+          <span>SAMPLE DATA</span>
+          <span>&middot;</span>
+          <span>Static illustrative examples — not generated in your browser</span>
+        </div>
+
+        <div class="sample-stack">
+          <!-- Sample 1: ASCII board grid -->
+          <article class="sample-card">
+            <div class="sample-card-head">
+              <div class="sample-card-title">
+                <span class="sample-tag">Sample</span>
+                <h3>ASCII Board Grid &amp; Pass Summary (<code>game_data.txt</code>)</h3>
+              </div>
+              <code>10 &times; 9 Small board &middot; 1-based coordinates</code>
+            </div>
+            <div class="sample-card-body">
+              <p class="sample-caption">
+                Each 2-second frame records occupied cell count, estimated apples (<code>cells - 3</code>), head and apple coordinates, phase tag (<code>free_play</code> or <code>spiral</code>), and structural hints such as <code>bl_cut</code> or <code>bl_hook</code>.
+              </p>
+              <div class="ascii-grid-layout">
+                <pre class="terminal-box" aria-label="Sample game_data.txt ASCII board grid excerpt"><span class="tok-comment"># SNAKE REPLAY DATA (SAMPLE — illustrative prep_game.py format)</span>
+recording: sample_run.mov
+board: 10x9 (1-based col C, row R; start_length=3, win_apples=87)
+interval_sec: 2
+sheet_interval_sec: 4
+spiral_start: F24 (00:48)
+
+<span class="tok-comment"># Legend: H=head, S=body(headward/lighter), s=body(tailward/darker), A=apple, .=empty</span>
+
+<span class="tok-meta">=== F50 | 01:40 | cells=57 | est_apples=54 | head=(6,6) | apples=[(9,3)] | phase=spiral ===</span>
+    1 2 3 4 5 6 7 8 9 10
+r1: <span class="tok-body-lo">s s s s s s s s s s</span>
+r2: <span class="tok-body-lo">s</span> <span class="tok-empty">. . . . . . . .</span> <span class="tok-body-lo">s</span>
+r3: <span class="tok-body-lo">s</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S S S S S S</span> <span class="tok-apple">A</span> <span class="tok-body-lo">s</span>
+r4: <span class="tok-body-lo">s</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-empty">. . . .</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-lo">s</span>
+r5: <span class="tok-body-lo">s</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S S</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-lo">s</span>
+r6: <span class="tok-body-lo">s</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-head">H</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-lo">s</span>
+r7: <span class="tok-body-lo">s s</span> <span class="tok-body-hi">S</span> <span class="tok-empty">.</span> <span class="tok-body-hi">S S S S</span> <span class="tok-empty">.</span> <span class="tok-body-lo">s</span>
+r8: <span class="tok-body-lo">s s</span> <span class="tok-body-hi">S</span> <span class="tok-empty">. . . . . .</span> <span class="tok-body-lo">s</span>
+r9: <span class="tok-body-lo">s s</span> <span class="tok-body-hi">S S S S S S S</span> <span class="tok-body-lo">s</span>
+
+<span class="tok-comment"># PASS SUMMARY</span>
+pass_04: F48-F55 | moves=90 | delta=0 | bl_hook=+6 | bl_cut=row6(-6)
+pass_06: F64-F71 | moves=90 | delta=0 | full_corners</pre>
+
+                <div class="legend-box">
+                  <h4>Cell Legend</h4>
+                  <ul class="legend-list">
+                    <li><span class="glyph tok-head">H</span><span>Snake head — shown at <code>(6,6)</code> inside the centre S-bend.</span></li>
+                    <li><span class="glyph tok-body-hi">S</span><span>Headward body (lighter blue sprite segments).</span></li>
+                    <li><span class="glyph tok-body-lo">s</span><span>Tailward body (darker blue sprite segments).</span></li>
+                    <li><span class="glyph tok-apple">A</span><span>Apple — shown at <code>(9,3)</code> on the upcoming way-out lane.</span></li>
+                    <li><span class="glyph tok-empty">.</span><span>Empty board cell.</span></li>
+                  </ul>
+                  <p class="svg-note">
+                    When a head straddles two cells mid-move, <code>prep_game.py</code> flags <code>head_straddling=true</code> so you can settle the exact cell against the contact sheet using <code>length = apples + 3</code>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample 2: Inline sample SVG pass diagram -->
+          <article class="sample-card">
+            <div class="sample-card-head">
+              <div class="sample-card-title">
+                <span class="sample-tag">Sample</span>
+                <h3>Inline Per-Pass SVG Diagram (<code>pass_XX.svg</code>)</h3>
+              </div>
+              <div class="pass-switcher" role="group" aria-label="Choose sample pass diagram">
+                <button type="button" class="pass-btn" data-sample-pass="p4" aria-pressed="true">Sample Pass 4 (Hook + Cut)</button>
+                <button type="button" class="pass-btn" data-sample-pass="p6" aria-pressed="false">Sample Pass 6 (Full Loop)</button>
+              </div>
+            </div>
+            <div class="sample-card-body">
+              <p class="sample-caption">
+                Standalone inline SVGs follow <code>playbook.md</code> Section 8: a faint 90-cell reference loop underneath, actual traversed segments on top, numbered frame markers, dashed skipped-cell callouts, and hard-coded colors for portability.
+              </p>
+
+              <!-- Sample Pass 4 SVG -->
+              <div class="svg-stage" data-sample-panel="p4">
+                <svg width="100%" viewBox="0 0 680 470" role="img" xmlns="http://www.w3.org/2000/svg">
+                  <title>SAMPLE Pass 4 (F48–F55)</title>
+                  <desc>Illustrative sample pass diagram: Pass 4 (F48–F55), 90 moves; net delta 0; row-6 cut (-6); bottom-left entry hook (+6)</desc>
+                  <defs>
+                    <marker id="arrow-sample-p4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </marker>
+                  </defs>
+                  <!-- 10x9 board grid (40px cells, x=140..540, y=40..400) -->
+                  <path d="M140 40V400 M180 40V400 M220 40V400 M260 40V400 M300 40V400 M340 40V400 M380 40V400 M420 40V400 M460 40V400 M500 40V400 M540 40V400 M140 40H540 M140 80H540 M140 120H540 M140 160H540 M140 200H540 M140 240H540 M140 280H540 M140 320H540 M140 360H540 M140 400H540" fill="none" stroke="#B4B2A9" stroke-width="0.5"/>
+                  <!-- Faint 90-cell reference loop underneath -->
+                  <g opacity="0.25" fill="none" stroke-width="3" stroke-linejoin="round">
+                    <path d="M200 380H160V60H520V380H240" stroke="#888780"/>
+                    <path d="M240 380V140H440V300H320V220H360V260H400" stroke="#D85A30"/>
+                    <path d="M400 260V180H280V340H480V100H200V380" stroke="#1D9E75"/>
+                  </g>
+                  <!-- Actual traversed path: +6 entry hook, way in + S-bend, way out, row-6 cut (-6), edge -->
+                  <g fill="none" stroke-width="3" stroke-linejoin="round">
+                    <path d="M240 380H160V300H200V340H240" stroke="#854F0B"/>
+                    <path d="M240 340V140H440V300H320V220H360V260H400" stroke="#D85A30"/>
+                    <path d="M400 260V180H280V340H480V100H200V260" stroke="#1D9E75"/>
+                    <path d="M200 260H160" stroke="#854F0B"/>
+                    <path d="M160 260V60H520V380H240" stroke="#888780"/>
+                  </g>
+                  <!-- Dashed box highlighting 6 skipped cells below row 6 -->
+                  <rect x="143" y="283" width="74" height="114" rx="4" fill="none" stroke="#5F5E5A" stroke-width="1.2" stroke-dasharray="4 3"/>
+                  <!-- Direction arrows -->
+                  <line x1="400" y1="340" x2="436" y2="340" stroke="#085041" stroke-width="2" marker-end="url(#arrow-sample-p4)"/>
+                  <line x1="200" y1="120" x2="200" y2="156" stroke="#085041" stroke-width="2" marker-end="url(#arrow-sample-p4)"/>
+                  <line x1="300" y1="60" x2="336" y2="60" stroke="#444441" stroke-width="2" marker-end="url(#arrow-sample-p4)"/>
+                  <!-- Frame head markers -->
+                  <g><circle cx="240" cy="300" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="240" y="300" text-anchor="middle" dominant-baseline="central">48</text></g>
+                  <g><circle cx="360" cy="140" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="360" y="140" text-anchor="middle" dominant-baseline="central">49</text></g>
+                  <g><circle cx="360" cy="260" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="360" y="260" text-anchor="middle" dominant-baseline="central">50</text></g>
+                  <g><circle cx="280" cy="260" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="280" y="260" text-anchor="middle" dominant-baseline="central">51</text></g>
+                  <g><circle cx="480" cy="220" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="480" y="220" text-anchor="middle" dominant-baseline="central">52</text></g>
+                  <g><circle cx="240" cy="100" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="240" y="100" text-anchor="middle" dominant-baseline="central">53</text></g>
+                  <g><circle cx="160" cy="140" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="160" y="140" text-anchor="middle" dominant-baseline="central">54</text></g>
+                  <g><circle cx="440" cy="60" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="440" y="60" text-anchor="middle" dominant-baseline="central">55</text></g>
+                  <!-- Margin annotations -->
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="128" y="260" text-anchor="end">Row-6 cut (−6)</text>
+                  <text font-family="sans-serif" font-size="12" fill="#854F0B" x="128" y="350" text-anchor="end">Entry hook (+6)</text>
+                  <text font-family="sans-serif" font-size="11" font-weight="600" fill="#687069" x="340" y="24" text-anchor="middle">SAMPLE OUTPUT — Pass 4 (F48–F55) · 90 moves · net delta 0</text>
+                  <!-- Legend row -->
+                  <line x1="60" y1="448" x2="92" y2="448" stroke="#888780" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="98" y="448" dominant-baseline="central">Edge</text>
+                  <line x1="182" y1="448" x2="214" y2="448" stroke="#D85A30" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="220" y="448" dominant-baseline="central">Way in</text>
+                  <line x1="304" y1="448" x2="336" y2="448" stroke="#1D9E75" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="342" y="448" dominant-baseline="central">Way out</text>
+                  <line x1="426" y1="448" x2="458" y2="448" stroke="#5F5E5A" stroke-width="2.5" stroke-dasharray="4 3"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="464" y="448" dominant-baseline="central">Skipped (6)</text>
+                  <line x1="548" y1="448" x2="580" y2="448" stroke="#854F0B" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="586" y="448" dominant-baseline="central">Detour (net 0)</text>
+                </svg>
+                <p class="svg-note">
+                  <strong>Reading this sample:</strong> The bottom-left <code>+6</code> entry hook (ochre) reclaims all 6 cells skipped by a row-6 corner cut, keeping the pass at 90 moves total (net delta <code>0</code>).
+                </p>
+              </div>
+
+              <!-- Sample Pass 6 SVG -->
+              <div class="svg-stage" data-sample-panel="p6" hidden>
+                <svg width="100%" viewBox="0 0 680 470" role="img" xmlns="http://www.w3.org/2000/svg">
+                  <title>SAMPLE Pass 6 (F64–F71)</title>
+                  <desc>Illustrative sample pass diagram: Pass 6 (F64–F71), 90 moves; clean full-corner loop with zero off-loop deviations</desc>
+                  <defs>
+                    <marker id="arrow-sample-p6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                      <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </marker>
+                  </defs>
+                  <path d="M140 40V400 M180 40V400 M220 40V400 M260 40V400 M300 40V400 M340 40V400 M380 40V400 M420 40V400 M460 40V400 M500 40V400 M540 40V400 M140 40H540 M140 80H540 M140 120H540 M140 160H540 M140 200H540 M140 240H540 M140 280H540 M140 320H540 M140 360H540 M140 400H540" fill="none" stroke="#B4B2A9" stroke-width="0.5"/>
+                  <g opacity="0.25" fill="none" stroke-width="3" stroke-linejoin="round">
+                    <path d="M200 380H160V60H520V380H240" stroke="#888780"/>
+                    <path d="M240 380V140H440V300H320V220H360V260H400" stroke="#D85A30"/>
+                    <path d="M400 260V180H280V340H480V100H200V380" stroke="#1D9E75"/>
+                  </g>
+                  <g fill="none" stroke-width="3" stroke-linejoin="round">
+                    <path d="M240 380V140H440V300H320V220H360V260H400" stroke="#D85A30"/>
+                    <path d="M400 260V180H280V340H480V100H200V380" stroke="#1D9E75"/>
+                    <path d="M200 380H160V60H520V380H240" stroke="#888780"/>
+                  </g>
+                  <line x1="240" y1="300" x2="240" y2="264" stroke="#993C1D" stroke-width="2" marker-end="url(#arrow-sample-p6)"/>
+                  <line x1="400" y1="340" x2="436" y2="340" stroke="#085041" stroke-width="2" marker-end="url(#arrow-sample-p6)"/>
+                  <line x1="200" y1="120" x2="200" y2="156" stroke="#085041" stroke-width="2" marker-end="url(#arrow-sample-p6)"/>
+                  <line x1="300" y1="60" x2="336" y2="60" stroke="#444441" stroke-width="2" marker-end="url(#arrow-sample-p6)"/>
+                  <g><circle cx="240" cy="340" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="240" y="340" text-anchor="middle" dominant-baseline="central">64</text></g>
+                  <g><circle cx="440" cy="220" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="440" y="220" text-anchor="middle" dominant-baseline="central">65</text></g>
+                  <g><circle cx="400" cy="220" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="400" y="220" text-anchor="middle" dominant-baseline="central">66</text></g>
+                  <g><circle cx="360" cy="340" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="360" y="340" text-anchor="middle" dominant-baseline="central">67</text></g>
+                  <g><circle cx="440" cy="100" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="440" y="100" text-anchor="middle" dominant-baseline="central">68</text></g>
+                  <g><circle cx="200" cy="340" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="200" y="340" text-anchor="middle" dominant-baseline="central">69</text></g>
+                  <g><circle cx="160" cy="100" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="160" y="100" text-anchor="middle" dominant-baseline="central">70</text></g>
+                  <g><circle cx="520" cy="300" r="11" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.8"/><text font-family="sans-serif" font-size="12" font-weight="600" fill="#3C3489" x="520" y="300" text-anchor="middle" dominant-baseline="central">71</text></g>
+                  <text font-family="sans-serif" font-size="11" font-weight="600" fill="#687069" x="340" y="24" text-anchor="middle">SAMPLE OUTPUT — Pass 6 (F64–F71) · 90 moves · full corners</text>
+                  <line x1="110" y1="448" x2="142" y2="448" stroke="#888780" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="148" y="448" dominant-baseline="central">Edge</text>
+                  <line x1="240" y1="448" x2="272" y2="448" stroke="#D85A30" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="278" y="448" dominant-baseline="central">Way in</text>
+                  <line x1="370" y1="448" x2="402" y2="448" stroke="#1D9E75" stroke-width="2.5"/>
+                  <text font-family="sans-serif" font-size="12" fill="#444441" x="408" y="448" dominant-baseline="central">Way out</text>
+                </svg>
+                <p class="svg-note">
+                  <strong>Reading this sample:</strong> Late-game full-corner execution (length &gt; 80): every cell of the 90-cell Hamiltonian cycle is traversed in order with zero shortcuts.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sample 3: Game-log excerpt -->
+          <article class="sample-card">
+            <div class="sample-card-head">
+              <div class="sample-card-title">
+                <span class="sample-tag">Sample</span>
+                <h3>Game-Log CLI Preview &amp; Playbook Table (<code>log_game.py --dry-run</code>)</h3>
+              </div>
+              <code>playbook.md &middot; Section 11</code>
+            </div>
+            <div class="sample-card-body">
+              <p class="sample-caption">
+                <code>log_game.py</code> inspects the highest existing <code>| Game N ...</code> row in Section 11 of <code>playbook.md</code>, previews the diff with <code>--dry-run</code>, and atomically writes the next row when confirmed.
+              </p>
+              <pre class="terminal-box" aria-label="Sample log_game.py dry-run terminal output">Dry run (no changes written to playbook.md):
+Latest existing row: Game 13 (line 290)
+
+  288: | Game 11 (1-apple mode) | 1 → 62 | 4 + | 4 textbook S-bends; Pass 1 top-edge wave (+6) and row-2 cut (-14)... |
+  289: | Game 12 (1-apple mode) | 0 → 77 | 7 + | 7 textbook S-bends; Pass 1 (9,3) → (10,3) shortcut (-34)... |
+  290: | Game 13 (1-apple mode) | 0 → 56 (new trophy, up from 45) | 5 + | 4 hairpin shortcut laps, then 2 textbook S-bends... |
+<span class="tok-add">+ 291: | Game 14 (1-apple mode) | 1 → 87 (board full) | 7 | **Won.** Clean S-bends, full corners from pass 5. |</span></pre>
+
+              <div class="log-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Game (Sample Excerpt)</th>
+                      <th>Apples</th>
+                      <th>Passes</th>
+                      <th>How it ended</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Game 10 (1-apple mode)</td>
+                      <td><code>2 &rarr; 87</code> (board full)</td>
+                      <td><code>8</code></td>
+                      <td><strong>Won.</strong> Clean transition at (3,3); 8 textbook S-bends; +6 bottom-left hooks on passes 4–5; full corners from pass 6.</td>
+                    </tr>
+                    <tr>
+                      <td>Game 12 (1-apple mode)</td>
+                      <td><code>0 &rarr; 77</code></td>
+                      <td><code>7 +</code></td>
+                      <td>7 textbook S-bends; paired +12 S-hooks with row-3 cuts (-12) on passes 6–7; ended inside S-bend at (6,6).</td>
+                    </tr>
+                    <tr class="row-new">
+                      <td><strong>+ Game 14 (1-apple mode)</strong></td>
+                      <td><code>1 &rarr; 87</code> (board full)</td>
+                      <td><code>7</code></td>
+                      <td><strong>Won.</strong> Clean S-bends, full corners from pass 5. <em>(Sample dry-run addition)</em></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Double-Spiral Explainer -->
+    <section id="double-spiral" class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Domain Playbook</p>
+          <h2>The 90-cell double-spiral Hamiltonian cycle</h2>
+          <p>
+            On Google Snake's Small board (10 &times; 9 = 90 cells), a closed double spiral visits every cell exactly once. Because the head can step into the cell the tail vacates on the same tick, following the loop guarantees survival all the way to 87 apples.
+          </p>
+        </div>
+
+        <div class="spiral-layout">
+          <div class="spiral-diagram-card">
+            <div class="spiral-controls" role="group" aria-label="Highlight loop section">
+              <button type="button" class="seg-btn" data-spiral-seg="all" aria-pressed="true">All (90)</button>
+              <button type="button" class="seg-btn" data-spiral-seg="edge" aria-pressed="false"><span class="swatch" style="background:#888780"></span>Edge (34)</button>
+              <button type="button" class="seg-btn" data-spiral-seg="way_in" aria-pressed="false"><span class="swatch" style="background:#D85A30"></span>Way in (18)</button>
+              <button type="button" class="seg-btn" data-spiral-seg="sbend" aria-pressed="false"><span class="swatch" style="background:#A63612"></span>S-bend (5)</button>
+              <button type="button" class="seg-btn" data-spiral-seg="way_out" aria-pressed="false"><span class="swatch" style="background:#1D9E75"></span>Way out (33)</button>
+            </div>
+
+            <div class="svg-stage">
+              <svg width="100%" viewBox="0 0 460 410" role="img" xmlns="http://www.w3.org/2000/svg">
+                <title>90-cell clockwise double-spiral reference loop</title>
+                <desc>10 by 9 grid showing Edge (34 cells), Way in (18 cells), S-bend (5 cells), and Way out (33 cells)</desc>
+                <!-- 10x9 grid at x=40..440, y=28..388 (40px cells) -->
+                <path d="M40 28V388 M80 28V388 M120 28V388 M160 28V388 M200 28V388 M240 28V388 M280 28V388 M320 28V388 M360 28V388 M400 28V388 M440 28V388 M40 28H440 M40 68H440 M40 108H440 M40 148H440 M40 188H440 M40 228H440 M40 268H440 M40 308H440 M40 348H440 M40 388H440" fill="none" stroke="#C8C4B8" stroke-width="0.6"/>
+                <!-- Axis labels -->
+                <g font-family="monospace" font-size="11" fill="#687069" text-anchor="middle">
+                  <text x="60" y="20">1</text><text x="100" y="20">2</text><text x="140" y="20">3</text><text x="180" y="20">4</text><text x="220" y="20">5</text>
+                  <text x="260" y="20">6</text><text x="300" y="20">7</text><text x="340" y="20">8</text><text x="380" y="20">9</text><text x="420" y="20">10</text>
+                </g>
+                <g font-family="monospace" font-size="11" fill="#687069" text-anchor="end" dominant-baseline="central">
+                  <text x="30" y="48">1</text><text x="30" y="88">2</text><text x="30" y="128">3</text><text x="30" y="168">4</text><text x="30" y="208">5</text>
+                  <text x="30" y="248">6</text><text x="30" y="288">7</text><text x="30" y="328">8</text><text x="30" y="368">9</text>
+                </g>
+                <!-- 4 segments of the clockwise reference loop -->
+                <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+                  <path data-ref-seg="edge" d="M100 368H60V48H420V368H140" stroke="#888780" stroke-width="3.5" opacity="1"/>
+                  <path data-ref-seg="way_in" d="M140 368V128H340V288H220" stroke="#D85A30" stroke-width="3.5" opacity="1"/>
+                  <path data-ref-seg="sbend" d="M220 288V208H260V248H300" stroke="#A63612" stroke-width="3.5" opacity="1"/>
+                  <path data-ref-seg="way_out" d="M300 248V168H180V328H380V88H100V368" stroke="#1D9E75" stroke-width="3.5" opacity="1"/>
+                </g>
+                <!-- Key landmark dots -->
+                <circle cx="140" cy="368" r="5" fill="#1A1E1B"/>
+                <circle cx="140" cy="128" r="5" fill="#D85A30"/>
+                <circle cx="300" cy="208" r="5" fill="#1D9E75"/>
+                <text font-family="sans-serif" font-size="10.5" fill="#4A524C" x="140" y="402" text-anchor="middle">(3,9) turn-in &middot; (3,3) top turn &middot; (7,5) S-bend exit up</text>
+              </svg>
+            </div>
+
+            <div id="spiral-segment-detail" class="spiral-detail" aria-live="polite">
+              <strong>Full 90-cell cycle (10 &times; 9):</strong> Edge (34) &rarr; Way in (18) &rarr; S-bend (5) &rarr; Way out (33). Following every cell makes self-collision impossible because the head only enters cells the tail has already vacated.
+            </div>
+          </div>
+
+          <div>
+            <div class="formula-box">
+              <p class="formula-expr">length + net cells skipped + apple buffer &le; 90</p>
+              <p>
+                Use a buffer of <strong>4</strong> apples per pass in 1-apple mode, or <strong>8</strong> in 3-apple mode. A positive-delta bottom-left detour like the <code>+6</code> S-hook subtracts from <code>net cells skipped</code>, cancelling an earlier row-6 cut.
+              </p>
+            </div>
+
+            <ul class="key-cells">
+              <li><strong>Turn in at (3,9) &rarr; up</strong>, then turn right at <strong>(3,3)</strong> — never row 2, which collapses the loop into a dead-end single spiral.</li>
+              <li><strong>S-bend in the centre:</strong> <code>(5,5) &rarr; (6,5) &rarr; down (6,6) &rarr; (7,6)</code>, and exit <strong>(7,5) always up</strong>.</li>
+              <li><strong>Way-out lane:</strong> column 4 and row 4 belong only to the way out (left along row 4, then down column 4).</li>
+              <li><strong>Recovery <code>+6</code> hook:</strong> <code>(3,9)&rarr;(2,9)&rarr;(1,9)&rarr;(1,8)&rarr;(1,7)&rarr;(2,7)&rarr;(2,8)&rarr;(3,8)</code> reclaims a 6-cell row-6 cut.</li>
+            </ul>
+
+            <div class="log-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Left-side corner cut</th>
+                    <th>Skipped</th>
+                    <th>Safe len (1-apple)</th>
+                    <th>Safe len (3-apple)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Col 2 &rarr; col 1 at row 8</td>
+                    <td><code>2</code></td>
+                    <td><code>&le; 84</code></td>
+                    <td><code>&le; 80</code></td>
+                  </tr>
+                  <tr>
+                    <td>Col 2 &rarr; col 1 at row 7</td>
+                    <td><code>4</code></td>
+                    <td><code>&le; 82</code></td>
+                    <td><code>&le; 78</code></td>
+                  </tr>
+                  <tr>
+                    <td>Col 2 &rarr; col 1 at row 6</td>
+                    <td><code>6</code></td>
+                    <td><code>&le; 80</code></td>
+                    <td><code>&le; 76</code></td>
+                  </tr>
+                  <tr>
+                    <td>Col 2 &rarr; col 1 at row 5</td>
+                    <td><code>8</code></td>
+                    <td><code>&le; 78</code></td>
+                    <td><code>&le; 74</code></td>
+                  </tr>
+                  <tr>
+                    <td>Col 2 &rarr; col 1 at row 4</td>
+                    <td><code>10</code></td>
+                    <td><code>&le; 76</code></td>
+                    <td><code>&le; 72</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Setup & Usage with copyable commands -->
+    <section id="setup" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Local Setup &amp; Usage</p>
+          <h2>Run the CLI on your own recordings</h2>
+          <p>
+            Clone the repository locally, ensure <code>ffmpeg</code> and Python 3 are available, and let <code>./setup.sh</code> create <code>.venv</code> with Pillow and NumPy.
+          </p>
+        </div>
+
+        <div class="cmd-grid">
+          <article class="cmd-card">
+            <div class="cmd-head">
+              <h3>1. Clone &amp; bootstrap environment</h3>
+              <button type="button" class="copy-btn" data-copy-target="cmd-setup" data-label="Copy">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <p>On macOS with Homebrew, install <code>ffmpeg</code> first if needed (<code>brew install ffmpeg</code>).</p>
+              <pre class="cmd-pre" id="cmd-setup"><code>git clone https://github.com/bitokn/snake-game-analyzer.git
+cd snake-game-analyzer
+./setup.sh</code></pre>
+            </div>
+          </article>
+
+          <article class="cmd-card">
+            <div class="cmd-head">
+              <h3>2. Preprocess a recording</h3>
+              <button type="button" class="copy-btn" data-copy-target="cmd-prep" data-label="Copy">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <p>Processes the newest <code>.mov</code> in the repo directory, or pass an explicit path. Use <code>--no-open</code> on Linux or headless shells.</p>
+              <pre class="cmd-pre" id="cmd-prep"><code>./prep
+./prep path/to/recording.mov --no-open</code></pre>
+            </div>
+          </article>
+
+          <article class="cmd-card cmd-card-wide">
+            <div class="cmd-head">
+              <h3>3. Preview or append a finished game to playbook.md</h3>
+              <button type="button" class="copy-btn" data-copy-target="cmd-log" data-label="Copy">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <p>Use <code>--dry-run</code> to inspect the proposed row without modifying <code>playbook.md</code>; drop <code>--dry-run</code> to write atomically.</p>
+              <pre class="cmd-pre" id="cmd-log"><code>./log_game.py \
+  --mode "1-apple mode" \
+  --apples "1 → 87 (board full)" \
+  --passes "7" \
+  --notes "**Won.** Clean S-bends, full corners from pass 5." \
+  --dry-run</code></pre>
+            </div>
+          </article>
+
+          <article class="cmd-card">
+            <div class="cmd-head">
+              <h3>4. Useful preprocessing flags</h3>
+              <button type="button" class="copy-btn" data-copy-target="cmd-flags" data-label="Copy">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <p>Re-run over an existing output folder or emit denser 2-second spiral contact sheets.</p>
+              <pre class="cmd-pre" id="cmd-flags"><code>./prep --dense-sheets --force --no-open
+./prep --help</code></pre>
+            </div>
+          </article>
+
+          <article class="cmd-card">
+            <div class="cmd-head">
+              <h3>5. Archive older clips</h3>
+              <button type="button" class="copy-btn" data-copy-target="cmd-cleanup" data-label="Copy">Copy</button>
+            </div>
+            <div class="cmd-body">
+              <p>Interactively moves older <code>.mov</code> files and their generated <code>… prep/</code> folders into <code>archive/</code> (asks <code>y/N</code> first).</p>
+              <pre class="cmd-pre" id="cmd-cleanup"><code>./cleanup.sh</code></pre>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest limitations -->
+    <section id="limitations" class="section">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Honest Limitations</p>
+          <h2>What this toolkit does not do</h2>
+          <p>
+            Built as focused local hobby tooling rather than a hosted web service. Keep these constraints in mind before running it.
+          </p>
+        </div>
+
+        <div class="limits-grid">
+          <article class="limit-item">
+            <h3>Local CLI only — cannot run on Pages</h3>
+            <p>
+              Video decoding relies on a native <code>ffmpeg</code> binary and local Python packages (Pillow, NumPy). Nothing runs in the browser, and there is no backend API or file upload.
+            </p>
+          </article>
+
+          <article class="limit-item">
+            <h3>Small 10 &times; 9 board for spiral SVGs</h3>
+            <p>
+              <code>--board standard</code> (17 &times; 15) and <code>--board large</code> (24 &times; 21) still output <code>game_data.txt</code> and contact sheets, but skip phase tagging, hints, and <code>pass_XX.svg</code>. The SVG reference loop assumes the clockwise variant.
+            </p>
+          </article>
+
+          <article class="limit-item">
+            <h3>Default Google Snake colors only</h3>
+            <p>
+              Playfield detection, score-card cropping, and snake/apple classification use hardcoded RGB thresholds. Custom board themes or alternative color modes will not classify reliably.
+            </p>
+          </article>
+
+          <article class="limit-item">
+            <h3>Heuristic head &amp; path tracking</h3>
+            <p>
+              Mid-move heads can straddle two cells (<code>head_straddling=true</code>). Gaps between 4 fps tracking samples in <code>pass_XX.svg</code> are filled via BFS shortest path, so verify SVGs against <code>game_data.txt</code> and sheets.
+            </p>
+          </article>
+
+          <article class="limit-item">
+            <h3>macOS defaults</h3>
+            <p>
+              Font lookup checks <code>/System/Library/Fonts/</code> (falling back to Pillow's default font), setup hints reference Homebrew, and <code>./prep</code> invokes Finder (<code>open</code>) unless <code>--no-open</code> is passed.
+            </p>
+          </article>
+
+          <article class="limit-item">
+            <h3>No sample videos &amp; fixed log format</h3>
+            <p>
+              <code>.mov</code> recordings and generated <code>… prep/</code> directories are gitignored. <code>log_game.py</code> expects a <code>## 11. Game log</code> heading with at least one existing <code>| Game N ...</code> row.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>snake-game-analyzer</strong> &middot; Static showcase for a local Python + ffmpeg CLI toolkit &middot; MIT License
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/bitokn/snake-game-analyzer" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/bitokn/snake-game-analyzer/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+        <a href="https://github.com/bitokn/snake-game-analyzer/blob/main/playbook.md" target="_blank" rel="noopener noreferrer">Playbook</a>
+        <a href="https://github.com/bitokn/snake-game-analyzer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
