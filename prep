@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# prep: invoke prep_game.py using the workspace's .venv Python.
+
+set -eo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+
+if [ ! -x "$DIR/.venv/bin/python" ]; then
+  echo "Virtual environment not found. Run ./setup.sh first."
+  exit 1
+fi
+
+exec "$DIR/.venv/bin/python" "$DIR/prep_game.py" "$@"
